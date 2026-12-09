@@ -1,1 +1,121 @@
-<DOCTYPE HTML>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ALMA - Tu asistente para la vida</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf7f0;color:#514735;font-family:Arial,sans-serif}
+header{text-align:center;padding:25px;background:white;border-bottom:1px solid #eadfc9}
+.logo{font-size:38px;color:#b18a45;font-weight:bold;letter-spacing:6px}
+.subtitle{color:#88795f;font-size:14px}
+main{max-width:650px;margin:auto;padding:18px}
+.welcome{text-align:center;padding:15px}
+h2{color:#a78345;font-weight:normal}
+.welcome p{line-height:1.6}
+.topics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0}
+.topic{background:white;border:1px solid #eadfc9;border-radius:14px;padding:16px 5px;color:#6c5940;font-size:14px}
+#chat{background:white;border:1px solid #eadfc9;border-radius:15px;padding:12px;min-height:180px;max-height:350px;overflow-y:auto}
+.message{padding:12px;border-radius:12px;margin:10px 0;line-height:1.5;white-space:pre-wrap}
+.alma{background:#f5efe3}
+.user{background:#e8dfcf;text-align:right}
+.controls{display:flex;gap:8px;margin-top:12px}
+input{flex:1;min-width:0;padding:14px;border:1px solid #d9c9aa;border-radius:25px;font-size:15px}
+.send,.mic{background:#b18a45;color:white;border-radius:50%;width:48px;height:48px;font-size:19px}
+footer{text-align:center;padding:20px;color:#9a896e;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">ALMA</div>
+<div class="subtitle">Tu asistente para la vida</div>
+</header>
+<main>
+<section class="welcome">
+<h2>Hola, soy ALMA ❤️</h2>
+<p>Estoy aquí para escucharte, acompañarte y ayudarte. Puedes hablar conmigo con confianza. No estoy aquí para juzgarte.</p>
+</section>
+
+<div class="topics">
+<button class="topic" onclick="chooseTopic('Familia')">❤️ Familia</button>
+<button class="topic" onclick="chooseTopic('Relaciones en casa')">🏡 Relaciones en casa</button>
+<button class="topic" onclick="chooseTopic('Amor y pareja')">💗 Amor y pareja</button>
+<button class="topic" onclick="chooseTopic('Trabajo')">💼 Trabajo</button>
+<button class="topic" onclick="chooseTopic('Emociones')">🌷 Emociones</button>
+<button class="topic" onclick="chooseTopic('Fe y esperanza')">🙏 Fe y esperanza</button>
+</div>
+
+<div id="chat">
+<div class="message alma">Hola, bienvenida. Cuéntame, ¿qué está pasando? Estoy aquí para escucharte.</div>
+</div>
+
+<div class="controls">
+<input id="message" placeholder="Escribe aquí..." onkeydown="if(event.key==='Enter')sendMessage()">
+<button class="mic" onclick="startVoice()">🎙</button>
+<button class="send" onclick="sendMessage()">➤</button>
+</div>
+</main>
+
+<footer>ALMA ❤️ Un espacio de apoyo, orientación y esperanza.</footer>
+
+<script>
+const chat=document.getElementById("chat");
+const input=document.getElementById("message");
+
+function addMessage(text,type){
+const div=document.createElement("div");
+div.className="message "+type;
+div.textContent=text;
+chat.appendChild(div);
+chat.scrollTop=chat.scrollHeight;
+}
+
+function chooseTopic(topic){
+input.value="Quiero hablar sobre "+topic;
+sendMessage();
+}
+
+async function sendMessage(){
+const message=input.value.trim();
+if(!message)return;
+input.value="";
+addMessage(message,"user");
+const loading=document.createElement("div");
+loading.className="message alma";
+loading.textContent="ALMA está pensando...";
+chat.appendChild(loading);
+
+try{
+const response=await fetch("/api/chat",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({message})
+});
+if(!response.ok)throw new Error("Error");
+const data=await response.json();
+loading.remove();
+addMessage(data.reply||"Estoy aquí para escucharte ❤️","alma");
+}catch(error){
+loading.remove();
+addMessage("Estoy aquí contigo ❤️. En este momento no pude conectarme. Inténtalo nuevamente más tarde.","alma");
+}
+}
+
+function startVoice(){
+const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!Recognition){
+alert("Tu navegador no permite reconocimiento de voz.");
+return;
+}
+const recognition=new Recognition();
+recognition.lang="es-ES";
+recognition.onresult=function(event){
+input.value=event.results[0][0].transcript;
+sendMessage();
+};
+recognition.start();
+}
+</script>
+</body>
+</html>
